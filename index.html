@@ -17,7 +17,7 @@
   </style>
 </head>
 <body>
-  <h2>Qwen 2.5 Coder im Browser</h2>
+  <h2>Qwen 2.5 Coder im Browser (CPU / WASM)</h2>
   <div id="status">Bibliothek wird geladen...</div>
   <div id="chat"></div>
   <div class="row">
@@ -26,7 +26,7 @@
   </div>
 
   <script type="module">
-    const MODEL = "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
+    const MODEL = "onnx-community/Qwen2.5-Coder-0.5B-Instruct";
     const statusEl = document.getElementById("status");
     const chatEl = document.getElementById("chat");
     const promptEl = document.getElementById("prompt");
@@ -43,11 +43,22 @@
     }
 
     try {
-      const cdnUrl = "https://esm.run" + "@mlc-ai/web-llm";
-      const webllm = await import(cdnUrl);
-      const engine = await webllm.CreateMLCEngine(MODEL, {
-        initProgressCallback: (p) => { statusEl.textContent = p.text; }
+      const cdnUrl = "https://jsdelivr.net" + "@huggingface/transformers@3";
+      const { pipeline } = await import(cdnUrl);
+
+      const generator = await pipeline("text-generation", MODEL, {
+        device: "wasm",
+        dtype: "q4",
+        progress_callback: (info) => {
+          if (info.status === "progress" && info.file) {
+            const pct = info.progress ? Math.round(info.progress) : 0;
+            statusEl.textContent = "Lade " + info.file + " (" + pct + "%)";
+          } else if (info.status) {
+            statusEl.textContent = "Status: " + info.status;
+          }
+        }
       });
+
       statusEl.textContent = "Bereit (" + MODEL + ")";
       promptEl.disabled = false;
       sendBtn.disabled = false;
@@ -62,8 +73,14 @@
         const botDiv = addMsg("bot", "Qwen", "Denkt nach...");
 
         try {
-          const reply = await engine.chat.completions.create({ messages });
-          const answer = reply.choices[0].message.content;
+          const out = await generator(messages, {
+            max_new_tokens: 256,
+            do_sample: false
+          });
+          const generated = out[0].generated_text;
+          const answer = Array.isArray(generated)
+            ? generated[generated.length - 1].content
+            : String(generated);
           messages.push({ role: "assistant", content: answer });
           botDiv.textContent = "Qwen:\n" + answer;
         } catch (err) {
