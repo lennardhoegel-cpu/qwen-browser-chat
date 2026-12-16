@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Qwen Browser-Chat</title>
+  <style>
+    body { font-family: sans-serif; background: #14161b; color: #f3f4f6; max-width: 760px; margin: 20px auto; padding: 16px; }
+    #status { font-size: 14px; color: #93c5fd; margin-bottom: 10px; }
+    #chat { height: 60vh; overflow-y: auto; border: 1px solid #2d333f; border-radius: 8px; padding: 12px; background: #1c1f26; margin-bottom: 12px; }
+    .msg { margin-bottom: 10px; padding: 10px; border-radius: 8px; white-space: pre-wrap; line-height: 1.4; }
+    .user { background: #2563eb; margin-left: 15%; }
+    .bot { background: #2a2f3a; margin-right: 15%; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #2d333f; background: #22262f; color: #fff; font-size: 15px; }
+    button { padding: 10px 18px; border: none; border-radius: 6px; background: #3b82f6; color: #fff; cursor: pointer; font-size: 15px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <h2>Qwen 2.5 Coder im Browser</h2>
+  <div id="status">Modell wird vorbereitet...</div>
+  <div id="chat"></div>
+  <div class="row">
+    <input id="prompt" placeholder="Nachricht eingeben..." disabled>
+    <button id="sendBtn" disabled>Senden</button>
+  </div>
+
+  <script type="module">
+    import { CreateMLCEngine } from "https://esm.run";
+
+    const MODEL = "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC";
+    const statusEl = document.getElementById("status");
+    const chatEl = document.getElementById("chat");
+    const promptEl = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+    const messages = [];
+
+    function addMsg(cls, label, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = label + ":\n" + text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    try {
+      const engine = await CreateMLCEngine(MODEL, {
+        initProgressCallback: (p) => { statusEl.textContent = p.text; }
+      });
+      statusEl.textContent = "Bereit (" + MODEL + ")";
+      promptEl.disabled = false;
+      sendBtn.disabled = false;
+
+      async function send() {
+        const text = promptEl.value.trim();
+        if (!text) return;
+        promptEl.value = "";
+        sendBtn.disabled = true;
+        messages.push({ role: "user", content: text });
+        addMsg("user", "Du", text);
+        const botDiv = addMsg("bot", "Qwen", "Denkt nach...");
+
+        try {
+          const reply = await engine.chat.completions.create({ messages });
+          const answer = reply.choices[0].message.content;
+          messages.push({ role: "assistant", content: answer });
+          botDiv.textContent = "Qwen:\n" + answer;
+        } catch (err) {
+          messages.pop();
+          botDiv.textContent = "Fehler: " + err.message;
+        }
+        sendBtn.disabled = false;
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      sendBtn.addEventListener("click", send);
+      promptEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") send();
+      });
+    } catch (err) {
+      statusEl.textContent = "WebGPU nicht verfügbar: " + err.message;
+    }
+  </script>
+</body>
+</html>
