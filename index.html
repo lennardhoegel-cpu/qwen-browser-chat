@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>Qwen Browser-Chat</title>
+  <title>Qwen Browser-Chat (WASM)</title>
   <style>
     body { font-family: sans-serif; background: #14161b; color: #f3f4f6; max-width: 760px; margin: 20px auto; padding: 16px; }
     #status { font-size: 14px; color: #93c5fd; margin-bottom: 10px; }
@@ -17,7 +17,7 @@
   </style>
 </head>
 <body>
-  <h2>Qwen 2.5 Coder im Browser (CPU / WASM)</h2>
+  <h2>Qwen 2.5 Coder im Browser — v3 (WASM)</h2>
   <div id="status">Bibliothek wird geladen...</div>
   <div id="chat"></div>
   <div class="row">
@@ -26,6 +26,8 @@
   </div>
 
   <script type="module">
+    import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0";
+
     const MODEL = "onnx-community/Qwen2.5-Coder-0.5B-Instruct";
     const statusEl = document.getElementById("status");
     const chatEl = document.getElementById("chat");
@@ -43,9 +45,6 @@
     }
 
     try {
-      const cdnUrl = "https://jsdelivr.net" + "@huggingface/transformers@3";
-      const { pipeline } = await import(cdnUrl);
-
       const generator = await pipeline("text-generation", MODEL, {
         device: "wasm",
         dtype: "q4",
