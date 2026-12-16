@@ -18,7 +18,7 @@
 </head>
 <body>
   <h2>Qwen 2.5 Coder im Browser</h2>
-  <div id="status">Modell wird vorbereitet...</div>
+  <div id="status">Bibliothek wird geladen...</div>
   <div id="chat"></div>
   <div class="row">
     <input id="prompt" placeholder="Nachricht eingeben..." disabled>
@@ -26,8 +26,6 @@
   </div>
 
   <script type="module">
-    import { CreateMLCEngine } from "https://esm.run";
-
     const MODEL = "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC";
     const statusEl = document.getElementById("status");
     const chatEl = document.getElementById("chat");
@@ -45,7 +43,9 @@
     }
 
     try {
-      const engine = await CreateMLCEngine(MODEL, {
+      const cdnUrl = "https://esm.run/" + "@mlc-ai/web-llm";
+      const webllm = await import(cdnUrl);
+      const engine = await webllm.CreateMLCEngine(MODEL, {
         initProgressCallback: (p) => { statusEl.textContent = p.text; }
       });
       statusEl.textContent = "Bereit (" + MODEL + ")";
@@ -79,7 +79,7 @@
         if (e.key === "Enter") send();
       });
     } catch (err) {
-      statusEl.textContent = "WebGPU nicht verfügbar: " + err.message;
+      statusEl.textContent = "Fehler beim Start: " + err.message;
     }
   </script>
 </body>
