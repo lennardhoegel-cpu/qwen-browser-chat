@@ -26,7 +26,7 @@
   </div>
 
   <script type="module">
-    const MODEL = "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC";
+    const MODEL = "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
     const statusEl = document.getElementById("status");
     const chatEl = document.getElementById("chat");
     const promptEl = document.getElementById("prompt");
@@ -43,7 +43,7 @@
     }
 
     try {
-      const cdnUrl = "https://esm.run/" + "@mlc-ai/web-llm";
+      const cdnUrl = "https://esm.run" + "@mlc-ai/web-llm";
       const webllm = await import(cdnUrl);
       const engine = await webllm.CreateMLCEngine(MODEL, {
         initProgressCallback: (p) => { statusEl.textContent = p.text; }
